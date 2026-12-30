@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Answer Assistant</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Job Answer Assistant</h1>
+      <span class="subtitle">Honest, natural application answers</span>
+    </div>
+    <div class="topbar-actions">
+      <button id="themeToggle" type="button" class="btn btn-ghost" aria-label="Toggle dark mode">Dark Mode</button>
+      <button id="settingsBtn" type="button" class="btn btn-outline">Settings</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="statusBanner" class="banner hidden" role="alert"></div>
+
+    <section class="card" id="profileSection">
+      <div class="card-header">
+        <h2>1. My Profile</h2>
+        <span class="badge">Saved in browser</span>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="profileResume">Resume, Skills &amp; Experience</label>
+          <textarea id="profileResume" rows="8" placeholder="Paste your resume, job history, tools, achievements, and skills. Only facts written here will be used."></textarea>
+        </div>
+        <div class="field">
+          <label for="writingSample">Sample of My Own Writing</label>
+          <textarea id="writingSample" rows="8" placeholder="Paste 1-2 paragraphs you wrote naturally (an email, chat message, or cover letter). The Humanizer will match this voice."></textarea>
+        </div>
+      </div>
+      <div class="row-actions">
+        <button id="saveProfileBtn" type="button" class="btn btn-primary">Save Profile</button>
+        <span id="profileSavedMsg" class="muted-text"></span>
+      </div>
+    </section>
+
+    <section class="card" id="questionSection">
+      <h2>2. Application Question</h2>
+      <div class="field">
+        <label for="appQuestion">Question <span class="req">*</span></label>
+        <textarea id="appQuestion" rows="3" placeholder="e.g., Tell us about your experience with e-commerce customer support."></textarea>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="jobDesc">Job Description (Optional)</label>
+          <textarea id="jobDesc" rows="3" placeholder="Paste key requirements from the job post..."></textarea>
+        </div>
+        <div class="field">
+          <label for="wordLimit">Word Limit (Optional)</label>
+          <input type="number" id="wordLimit" min="10" max="2000" placeholder="e.g., 150" />
+        </div>
+      </div>
+      <div class="row-actions">
+        <button id="generateBtn" type="button" class="btn btn-primary">Generate Honest Answer</button>
+        <button id="runLoopBtn" type="button" class="btn btn-secondary">Auto-Loop (Check &amp; Humanize, up to 3 rounds)</button>
+      </div>
+    </section>
+
+    <section class="card" id="outputSection">
+      <div class="card-header">
+        <h2>3. Answer Workspace</h2>
+        <span id="wordCountBadge" class="badge">0 words</span>
+      </div>
+      <div class="field">
+        <textarea id="answerOutput" rows="8" placeholder="Your generated answer will appear here. You can also edit it directly."></textarea>
+      </div>
+      <div class="row-actions">
+        <button id="copyBtn" type="button" class="btn btn-outline">Copy Answer</button>
+        <button id="sendToCheckBtn" type="button" class="btn btn-outline">Check This Answer</button>
+        <button id="saveHistoryBtn" type="button" class="btn btn-ghost">Save to History</button>
+      </div>
+    </section>
+
+    <section class="card" id="checkSection">
+      <div class="card-header">
+        <h2>4. AI Check &amp; Humanize</h2>
+        <span class="badge badge-warn">Score is an Estimate</span>
+      </div>
+      <div class="field">
+        <label for="detectorInput">Paste any answer to check for robotic or generic sentences</label>
+        <textarea id="detectorInput" rows="5" placeholder="Paste text here or click 'Check This Answer' above."></textarea>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="externalScore">Outside Detector Score (Optional, e.g. GPTZero %)</label>
+          <input type="text" id="externalScore" placeholder="e.g., 42% AI" />
+        </div>
+        <div class="field align-end">
+          <div class="row-actions">
+            <button id="checkBtn" type="button" class="btn btn-primary">Run AI Check</button>
+            <button id="humanizeBtn" type="button" class="btn btn-secondary">Humanize Marked Sentences</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="checkResults" class="results-box hidden">
+        <div class="score-row">
+          <div>
+            <strong>Estimated Robotic/AI Score:</strong>
+            <span id="estScoreValue">-</span>
+            <span class="muted-text">(heuristic + AI estimate, not proof)</span>
+          </div>
+          <div id="externalScoreDisplay" class="muted-text"></div>
+        </div>
+        <div id="markedSentencesList" class="marked-list"></div>
+      </div>
+
+      <div id="diffBox" class="results-box hidden">
+        <h3>Before &amp; After</h3>
+        <div id="loopRoundInfo" class="muted-text"></div>
+        <div class="grid-2 diff-grid">
+          <div>
+            <strong>Before</strong>
+            <pre id="beforeText" class="diff-pre"></pre>
+          </div>
+          <div>
+            <strong>After</strong>
+            <pre id="afterText" class="diff-pre"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="historySection">
+      <div class="card-header">
+        <h2>5. Recent History (Last 20)</h2>
+        <button id="clearHistoryBtn" type="button" class="btn btn-ghost">Clear History</button>
+      </div>
+      <div id="historyList" class="history-list">
+        <p class="muted-text">No saved answers yet.</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-content">
+      <div class="card-header">
+        <h2 id="settingsTitle">API Settings</h2>
+        <button id="closeSettingsBtn" type="button" class="btn btn-ghost">Close</button>
+      </div>
+      <p class="muted-text">Your API key is saved only in your browser (localStorage). It is never sent anywhere except directly to your chosen provider.</p>
+      <div class="field">
+        <label for="providerSelect">AI Provider (Free Tier Available)</label>
+        <select id="providerSelect">
+          <option value="gemini">Google Gemini</option>
+          <option value="groq">Groq (llama-3.3-70b-versatile)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="apiKeyInput">Your API Key</label>
+        <input type="password" id="apiKeyInput" placeholder="Paste your Gemini or Groq API key" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label for="modelInput">Model Name (Optional override)</label>
+        <input type="text" id="modelInput" placeholder="Leave blank for default" />
+      </div>
+      <div class="row-actions">
+        <button id="saveSettingsBtn" type="button" class="btn btn-primary">Save Settings</button>
+        <button id="clearKeyBtn" type="button" class="btn btn-outline">Remove Key</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
