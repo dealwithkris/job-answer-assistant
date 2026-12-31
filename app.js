@@ -16,7 +16,6 @@
   const MAX_HISTORY = 20;
   let lastMarkedSentences = [];
 
-  // DOM helpers
   const $ = (id) => document.getElementById(id);
 
   function showBanner(message, type = 'info') {
@@ -43,7 +42,6 @@
     badge.className = limit && count > limit ? 'badge badge-warn' : 'badge';
   }
 
-  // Storage helpers
   function loadJSON(key, fallback) {
     try {
       const raw = localStorage.getItem(key);
@@ -57,14 +55,12 @@
     localStorage.setItem(key, JSON.stringify(value));
   }
 
-  // Theme
   function applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
     $('themeToggle').textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
     localStorage.setItem(STORAGE_KEYS.theme, theme);
   }
 
-  // Profile
   function loadProfile() {
     const profile = loadJSON(STORAGE_KEYS.profile, { resume: '', sample: '' });
     $('profileResume').value = profile.resume || '';
@@ -79,7 +75,106 @@
     $('profileSavedMsg').textContent = 'Saved at ' + new Date().toLocaleTimeString();
   }
 
-  // Settings
+  function decodeUtf8(bytes) {
+    try {
+      return new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+    } catch {
+      return '';
+    }
+  }
+
+  function extractPdfTextFallback(bytes) {
+    const raw = new TextDecoder('latin1').decode(bytes);
+    const chunks = [];
+    const literalRegex = /\(([^()\\]*(?:\\.[^()\\]*)*)\)/g;
+    let match;
+    while ((match = literalRegex.exec(raw)) !== null) {
+      const cleaned = match[1]
+        .replace(/\\n/g, '\n')
+        .replace(/\\r/g, ' ')
+        .replace(/\\t/g, ' ')
+        .replace(/\\\(/g, '(')
+        .replace(/\\\)/g, ')')
+        .replace(/\\\\/g, '\\')
+        .replace(/[^\x20-\x7E\n]/g, ' ')
+        .trim();
+      if (cleaned.length > 2) chunks.push(cleaned);
+    }
+    return chunks.join(' ').replace(/\s{2,}/g, ' ').trim();
+  }
+
+  function extractDocxXmlTextFallback(bytes) {
+    const raw = new TextDecoder('latin1').decode(bytes);
+    const matches = raw.match(/<w:t[^>]*>([\s\S]*?)<\/w:t>/g) || [];
+    return matches
+      .map((tag) => tag.replace(/<[^>]+>/g, ''))
+      .join(' ')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  }
+
+  function extractWritingSampleFromResume(text) {
+    const paragraphs = text
+      .split(/\n\s*\n/)
+      .map((p) => p.replace(/\s+/g, ' ').trim())
+      .filter((p) => p.length >= 80);
+
+    const narrative = paragraphs.find((p) =>
+      /(summary|about|profile|overview|objective|i am|i have|experienced)/i.test(p)
+    );
+    const chosen = narrative || paragraphs[0] || text.slice(0, 500).trim();
+    return chosen.slice(0, 900);
+  }
+
+  async function handleResumeUpload(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+
+    hideBanner();
+    const statusEl = $('resumeUploadStatus');
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+
+    try {
+      statusEl.textContent = `Reading ${file.name}...`;
+      const buffer = await file.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      let extracted = '';
+
+      if (ext === 'pdf') {
+        extracted = extractPdfTextFallback(bytes);
+      } else if (ext === 'docx') {
+        extracted = extractDocxXmlTextFallback(bytes) || decodeUtf8(bytes);
+      } else if (ext === 'html' || ext === 'htm') {
+        const doc = new DOMParser().parseFromString(decodeUtf8(bytes), 'text/html');
+        extracted = (doc.body && doc.body.innerText ? doc.body.innerText : '').trim();
+      } else {
+        extracted = decodeUtf8(bytes);
+      }
+
+      extracted = extracted.replace(/\u0000/g, '').replace(/\r\n/g, '\n').trim();
+
+      if (!extracted || extracted.length < 20) {
+        statusEl.textContent = 'Could not read text from this file.';
+        showBanner('No selectable text found in that resume (scanned PDFs or binary DOC files may need copy-paste).', 'info');
+        return;
+      }
+
+      $('profileResume').value = extracted;
+      if (!$('writingSample').value.trim()) {
+        $('writingSample').value = extractWritingSampleFromResume(extracted);
+      }
+
+      saveProfile();
+      statusEl.textContent = `Loaded ${file.name} and auto-populated profile.`;
+      showBanner(`Resume imported from ${file.name}. Review both boxes and click Save Profile if you edit anything.`, 'success');
+    } catch {
+      statusEl.textContent = 'Upload failed.';
+      showBanner('Could not read the uploaded resume file.', 'error');
+    } finally {
+      event.target.value = '';
+    }
+  }
+
   function getSettings() {
     return loadJSON(STORAGE_KEYS.settings, {
       provider: 'gemini',
@@ -116,7 +211,6 @@
     showBanner('API key removed from your browser.', 'info');
   }
 
-  // AI API call (Gemini or Groq)
   async function callAI(systemPrompt, userPrompt) {
     if (!navigator.onLine) {
       throw new Error('No internet connection. Please check your Wi-Fi and try again.');
@@ -192,7 +286,6 @@
     });
   }
 
-  // Feature 3: Generate Honest Answer
   async function generateAnswer() {
     hideBanner();
     const resume = $('profileResume').value.trim();
@@ -242,7 +335,6 @@
     }
   }
 
-  // Feature 4: AI Check
   function extractJSON(raw) {
     const match = raw.match(/\{[\s\S]*\}/);
     if (!match) return null;
@@ -325,7 +417,6 @@
       .replace(/"/g, '&quot;');
   }
 
-  // Feature 5: Humanize
   async function humanizeText(textOverride, markedOverride) {
     hideBanner();
     const original = (typeof textOverride === 'string' ? textOverride : $('detectorInput').value).trim();
@@ -381,7 +472,6 @@
     $('afterText').textContent = after;
   }
 
-  // Feature 6: Auto-Loop (up to 3 rounds)
   async function runAutoLoop() {
     let current = $('answerOutput').value.trim();
     if (!current) {
@@ -415,7 +505,6 @@
     showBanner('Auto-loop complete (3 rounds). Review your answer above.', 'success');
   }
 
-  // Feature 7: Copy & History
   async function copyAnswer() {
     const text = $('answerOutput').value.trim();
     if (!text) return;
@@ -511,7 +600,6 @@
     showBanner('History cleared.', 'info');
   }
 
-  // Event bindings
   function init() {
     const savedTheme = localStorage.getItem(STORAGE_KEYS.theme) || 'light';
     applyTheme(savedTheme);
@@ -532,6 +620,7 @@
       if (e.target === $('settingsModal')) closeSettings();
     });
 
+    $('resumeUploadInput').addEventListener('change', handleResumeUpload);
     $('saveProfileBtn').addEventListener('click', saveProfile);
     $('answerOutput').addEventListener('input', updateWordCount);
     $('wordLimit').addEventListener('input', updateWordCount);

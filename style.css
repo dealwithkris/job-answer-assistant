@@ -169,6 +169,10 @@ select:focus {
   gap: 0.5rem;
 }
 
+.upload-note {
+  margin-bottom: 0.75rem;
+}
+
 .btn {
   padding: 0.55rem 0.9rem;
   border-radius: 6px;
