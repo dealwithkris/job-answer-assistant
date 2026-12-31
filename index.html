@@ -1,299 +1,179 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Alkansya AI</title>
-  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Answer Assistant</title>
+  <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-
-  <header class="app-header">
-    <h1>🪙 Alkansya AI</h1>
-    <button id="btn-quick-add" class="btn btn-primary btn-sm">+ Add Expense</button>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Job Answer Assistant</h1>
+      <span class="subtitle">Honest, natural application answers</span>
+    </div>
+    <div class="topbar-actions">
+      <button id="themeToggle" type="button" class="btn btn-ghost" aria-label="Toggle dark mode">Dark Mode</button>
+      <button id="settingsBtn" type="button" class="btn btn-outline">Settings</button>
+    </div>
   </header>
 
   <main class="container">
-    <!-- DASHBOARD VIEW -->
-    <section id="view-dashboard" class="view active">
-      <div class="grid-3">
-        <div class="card stat-card">
-          <span class="stat-label">Today</span>
-          <strong id="stat-today" class="stat-value">₱0.00</strong>
+    <div id="statusBanner" class="banner hidden" role="alert"></div>
+
+    <section class="card" id="profileSection">
+      <div class="card-header">
+        <h2>1. My Profile</h2>
+        <span class="badge">Saved in browser</span>
+      </div>
+      <div class="row-actions upload-note">
+        <label for="resumeUploadInput" class="btn btn-outline" style="cursor: pointer; margin: 0;">Upload Resume (PDF, TXT, MD, DOC/DOCX)</label>
+        <input type="file" id="resumeUploadInput" accept=".pdf,.txt,.md,.csv,.rtf,.html,.htm,.doc,.docx" class="hidden" />
+        <span id="resumeUploadStatus" class="muted-text"></span>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="profileResume">Resume, Skills &amp; Experience</label>
+          <textarea id="profileResume" rows="8" placeholder="Paste your resume, job history, tools, achievements, and skills. Only facts written here will be used."></textarea>
         </div>
-        <div class="card stat-card">
-          <span class="stat-label">This Week</span>
-          <strong id="stat-week" class="stat-value">₱0.00</strong>
-        </div>
-        <div class="card stat-card">
-          <span class="stat-label">This Month</span>
-          <strong id="stat-month" class="stat-value">₱0.00</strong>
+        <div class="field">
+          <label for="writingSample">Sample of My Own Writing</label>
+          <textarea id="writingSample" rows="8" placeholder="Paste 1-2 paragraphs you wrote naturally (an email, chat message, or cover letter). The Humanizer will match this voice."></textarea>
         </div>
       </div>
-
-      <div class="card">
-        <h3>Month-over-Month</h3>
-        <p id="stat-comparison" class="muted">No data from last month yet.</p>
+      <div class="row-actions">
+        <button id="saveProfileBtn" type="button" class="btn btn-primary">Save Profile</button>
+        <span id="profileSavedMsg" class="muted-text"></span>
       </div>
+    </section>
 
-      <div class="card">
-        <h3>Spending by Category (This Month)</h3>
-        <div id="category-bars" class="bar-chart">
-          <p class="muted">Add an expense to see your breakdown.</p>
+    <section class="card" id="questionSection">
+      <h2>2. Application Question</h2>
+      <div class="field">
+        <label for="appQuestion">Question <span class="req">*</span></label>
+        <textarea id="appQuestion" rows="3" placeholder="e.g., Tell us about your experience with e-commerce customer support."></textarea>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="jobDesc">Job Description (Optional)</label>
+          <textarea id="jobDesc" rows="3" placeholder="Paste key requirements from the job post..."></textarea>
+        </div>
+        <div class="field">
+          <label for="wordLimit">Word Limit (Optional)</label>
+          <input type="number" id="wordLimit" min="10" max="2000" placeholder="e.g., 150" />
         </div>
       </div>
+      <div class="row-actions">
+        <button id="generateBtn" type="button" class="btn btn-primary">Generate Honest Answer</button>
+        <button id="runLoopBtn" type="button" class="btn btn-secondary">Auto-Loop (Check &amp; Humanize, up to 3 rounds)</button>
+      </div>
+    </section>
 
-      <!-- PHASE 2: BUDGET & INCOME -->
-      <div class="card">
-        <div class="modal-header">
-          <h3>Income &amp; Monthly Budgets</h3>
-          <button id="btn-add-income" type="button" class="btn btn-outline btn-sm">+ Income</button>
+    <section class="card" id="outputSection">
+      <div class="card-header">
+        <h2>3. Answer Workspace</h2>
+        <span id="wordCountBadge" class="badge">0 words</span>
+      </div>
+      <div class="field">
+        <textarea id="answerOutput" rows="8" placeholder="Your generated answer will appear here. You can also edit it directly."></textarea>
+      </div>
+      <div class="row-actions">
+        <button id="copyBtn" type="button" class="btn btn-outline">Copy Answer</button>
+        <button id="sendToCheckBtn" type="button" class="btn btn-outline">Check This Answer</button>
+        <button id="saveHistoryBtn" type="button" class="btn btn-ghost">Save to History</button>
+      </div>
+    </section>
+
+    <section class="card" id="checkSection">
+      <div class="card-header">
+        <h2>4. AI Check &amp; Humanize</h2>
+        <span class="badge badge-warn">Score is an Estimate</span>
+      </div>
+      <div class="field">
+        <label for="detectorInput">Paste any answer to check for robotic or generic sentences</label>
+        <textarea id="detectorInput" rows="5" placeholder="Paste text here or click 'Check This Answer' above."></textarea>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="externalScore">Outside Detector Score (Optional, e.g. GPTZero %)</label>
+          <input type="text" id="externalScore" placeholder="e.g., 42% AI" />
         </div>
-        <p id="income-summary" class="muted">Income this month: ₱0.00</p>
-        <div id="income-list" class="list" style="margin-bottom:10px;"></div>
-        <form id="budget-form" class="row-2" style="margin-bottom:10px;">
-          <select id="budget-category">
-            <option value="Food/Groceries">Food/Groceries</option>
-            <option value="Bills">Bills</option>
-            <option value="Transport">Transport</option>
-            <option value="Health">Health</option>
-            <option value="School">School</option>
-            <option value="Shopping">Shopping</option>
-            <option value="Others">Others</option>
-          </select>
-          <div style="display:flex;gap:6px;">
-            <input type="number" id="budget-amount" step="0.01" min="0" placeholder="₱ Limit" style="margin-top:0;">
-            <button type="submit" class="btn btn-primary btn-sm">Set</button>
+        <div class="field align-end">
+          <div class="row-actions">
+            <button id="checkBtn" type="button" class="btn btn-primary">Run AI Check</button>
+            <button id="humanizeBtn" type="button" class="btn btn-secondary">Humanize Marked Sentences</button>
           </div>
-        </form>
-        <div id="budget-alerts"></div>
-        <div id="budget-list"></div>
+        </div>
       </div>
 
-      <!-- PHASE 2: ALKANSYA (SAVINGS JARS) -->
-      <div class="card">
-        <div class="modal-header">
-          <h3>Alkansya (Savings Jars)</h3>
-          <button id="btn-new-jar" type="button" class="btn btn-primary btn-sm">+ New Jar</button>
+      <div id="checkResults" class="results-box hidden">
+        <div class="score-row">
+          <div>
+            <strong>Estimated Robotic/AI Score:</strong>
+            <span id="estScoreValue">-</span>
+            <span class="muted-text">(heuristic + AI estimate, not proof)</span>
+          </div>
+          <div id="externalScoreDisplay" class="muted-text"></div>
         </div>
-        <div id="jars-list">
-          <p class="muted">No savings jars yet. Create one to start saving.</p>
+        <div id="markedSentencesList" class="marked-list"></div>
+      </div>
+
+      <div id="diffBox" class="results-box hidden">
+        <h3>Before &amp; After</h3>
+        <div id="loopRoundInfo" class="muted-text"></div>
+        <div class="grid-2 diff-grid">
+          <div>
+            <strong>Before</strong>
+            <pre id="beforeText" class="diff-pre"></pre>
+          </div>
+          <div>
+            <strong>After</strong>
+            <pre id="afterText" class="diff-pre"></pre>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- EXPENSES VIEW -->
-    <section id="view-expenses" class="view">
-      <div class="card filters">
-        <input type="text" id="search-input" placeholder="Search store, note, or item...">
-        <div class="filter-row">
-          <select id="filter-category">
-            <option value="">All Categories</option>
-            <option value="Food/Groceries">Food/Groceries</option>
-            <option value="Bills">Bills</option>
-            <option value="Transport">Transport</option>
-            <option value="Health">Health</option>
-            <option value="School">School</option>
-            <option value="Shopping">Shopping</option>
-            <option value="Others">Others</option>
-          </select>
-          <input type="month" id="filter-month" title="Filter by month">
-        </div>
+    <section class="card" id="historySection">
+      <div class="card-header">
+        <h2>5. Recent History (Last 20)</h2>
+        <button id="clearHistoryBtn" type="button" class="btn btn-ghost">Clear History</button>
       </div>
-
-      <div id="expense-list" class="list"></div>
-
-      <div class="pagination">
-        <button id="btn-prev" type="button" class="btn btn-outline btn-sm">Previous</button>
-        <span id="page-info" class="muted">Page 1</span>
-        <button id="btn-next" type="button" class="btn btn-outline btn-sm">Next</button>
-      </div>
-    </section>
-
-    <!-- BACKUP / DATA VIEW -->
-    <section id="view-data" class="view">
-      <div class="card">
-        <h3>Backup &amp; Export</h3>
-        <p class="muted">Your data is saved locally on this device using IndexedDB. No account needed.</p>
-        <div class="btn-group">
-          <button id="btn-export-json" type="button" class="btn btn-primary">Export Backup (JSON)</button>
-          <button id="btn-export-csv" type="button" class="btn btn-outline">Export Spreadsheet (CSV)</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>Restore Backup</h3>
-        <p class="muted">Upload a previously exported JSON backup file. Duplicate IDs will be updated.</p>
-        <input type="file" id="import-json-file" accept=".json">
-        <button id="btn-import-json" type="button" class="btn btn-outline" style="margin-top: 8px;">Restore JSON</button>
-      </div>
-
-      <div class="card">
-        <h3>AI Receipt Settings (Device Only)</h3>
-        <p class="muted">Stored only in this browser. Never included in JSON backups or GitHub.</p>
-        <label>Gemini API Key
-          <input type="password" id="ai-api-key" placeholder="Paste Gemini API key">
-        </label>
-        <label>Model Name
-          <input type="text" id="ai-model-name" value="gemini-2.5-flash" placeholder="gemini-2.5-flash">
-        </label>
-        <button id="btn-save-ai-settings" type="button" class="btn btn-outline btn-sm">Save AI Settings</button>
-      </div>
-
-      <div class="card danger-zone">
-        <h3>Clear Data</h3>
-        <p class="muted">Deletes all expenses stored on this device. Make a backup first!</p>
-        <button id="btn-clear-all" type="button" class="btn btn-danger">Delete All Expenses</button>
+      <div id="historyList" class="history-list">
+        <p class="muted-text">No saved answers yet.</p>
       </div>
     </section>
   </main>
 
-  <!-- ADD / EDIT EXPENSE MODAL -->
-  <div id="expense-modal" class="modal hidden">
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="modal-content">
-      <div class="modal-header">
-        <h3 id="modal-title">Add Expense</h3>
-        <button id="btn-close-modal" type="button" class="btn-icon">&times;</button>
+      <div class="card-header">
+        <h2 id="settingsTitle">API Settings</h2>
+        <button id="closeSettingsBtn" type="button" class="btn btn-ghost">Close</button>
       </div>
-      <div class="scan-box">
-        <label style="margin-bottom:4px;">Scan Receipt Photos (1 or more)
-          <input type="file" id="receipt-files" accept="image/*" multiple>
-        </label>
-        <div id="receipt-queue" class="muted">Images are shrunk locally and discarded right after AI extraction.</div>
-        <div id="receipt-warnings"></div>
+      <p class="muted-text">Your API key is saved only in your browser (localStorage). It is never sent anywhere except directly to your chosen provider.</p>
+      <div class="field">
+        <label for="providerSelect">AI Provider (Free Tier Available)</label>
+        <select id="providerSelect">
+          <option value="gemini">Google Gemini</option>
+          <option value="groq">Groq (llama-3.3-70b-versatile)</option>
+        </select>
       </div>
-      <form id="expense-form">
-        <input type="hidden" id="exp-id">
-        <label>Store / Title *
-          <input type="text" id="exp-title" required placeholder="e.g., Puregold, Meralco">
-        </label>
-        <div class="row-2">
-          <label>Amount (₱) *
-            <input type="number" id="exp-amount" step="0.01" min="0.01" required placeholder="0.00">
-          </label>
-          <label>Date *
-            <input type="date" id="exp-date" required>
-          </label>
-        </div>
-        <label>Category *
-          <select id="exp-category" required>
-            <option value="Food/Groceries">Food/Groceries</option>
-            <option value="Bills">Bills</option>
-            <option value="Transport">Transport</option>
-            <option value="Health">Health</option>
-            <option value="School">School</option>
-            <option value="Shopping">Shopping</option>
-            <option value="Others">Others</option>
-          </select>
-        </label>
-        <label>Notes / Items (optional)
-          <textarea id="exp-notes" rows="2" placeholder="e.g., Rice 5kg, eggs"></textarea>
-        </label>
-        <div class="btn-group">
-          <button type="submit" class="btn btn-primary">Save Expense</button>
-          <button type="button" id="btn-cancel-modal" class="btn btn-outline">Cancel</button>
-        </div>
-      </form>
+      <div class="field">
+        <label for="apiKeyInput">Your API Key</label>
+        <input type="password" id="apiKeyInput" placeholder="Paste your Gemini or Groq API key" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label for="modelInput">Model Name (Optional override)</label>
+        <input type="text" id="modelInput" placeholder="Leave blank for default" />
+      </div>
+      <div class="row-actions">
+        <button id="saveSettingsBtn" type="button" class="btn btn-primary">Save Settings</button>
+        <button id="clearKeyBtn" type="button" class="btn btn-outline">Remove Key</button>
+      </div>
     </div>
   </div>
 
-  <!-- INCOME MODAL -->
-  <div id="income-modal" class="modal hidden">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3>Record Income</h3>
-        <button id="btn-close-income" type="button" class="btn-icon">&times;</button>
-      </div>
-      <form id="income-form">
-        <label>Source / Label *
-          <input type="text" id="inc-source" required placeholder="e.g., Salary, Freelance">
-        </label>
-        <div class="row-2">
-          <label>Amount (₱) *
-            <input type="number" id="inc-amount" step="0.01" min="0.01" required placeholder="0.00">
-          </label>
-          <label>Date *
-            <input type="date" id="inc-date" required>
-          </label>
-        </div>
-        <div class="btn-group">
-          <button type="submit" class="btn btn-primary">Save Income</button>
-          <button type="button" id="btn-cancel-income" class="btn-outline">Cancel</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- NEW JAR MODAL -->
-  <div id="jar-modal" class="modal hidden">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3>New Alkansya Jar</h3>
-        <button id="btn-close-jar" type="button" class="btn-icon">&times;</button>
-      </div>
-      <form id="jar-form">
-        <label>Jar Name *
-          <input type="text" id="jar-name" required placeholder="e.g., Emergency Fund, Christmas">
-        </label>
-        <div class="row-2">
-          <label>Target Amount (₱) *
-            <input type="number" id="jar-target" step="0.01" min="1" required placeholder="5000">
-          </label>
-          <label>Target Date (optional)
-            <input type="date" id="jar-date">
-          </label>
-        </div>
-        <div class="btn-group">
-          <button type="submit" class="btn btn-primary">Create Jar</button>
-          <button type="button" id="btn-cancel-jar" class="btn-outline">Cancel</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- JAR DEPOSIT / WITHDRAW / HISTORY MODAL -->
-  <div id="jar-tx-modal" class="modal hidden">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3 id="jar-tx-title">Jar</h3>
-        <button id="btn-close-jar-tx" type="button" class="btn-icon">&times;</button>
-      </div>
-      <form id="jar-tx-form">
-        <input type="hidden" id="jar-tx-id">
-        <div class="row-2">
-          <label>Action
-            <select id="jar-tx-type">
-              <option value="deposit">Add Money</option>
-              <option value="withdraw">Withdraw</option>
-            </select>
-          </label>
-          <label>Amount (₱) *
-            <input type="number" id="jar-tx-amount" step="0.01" min="0.01" required placeholder="0.00">
-          </label>
-        </div>
-        <label>Note (optional)
-          <input type="text" id="jar-tx-note" placeholder="e.g., Weekly ipon">
-        </label>
-        <div class="btn-group">
-          <button type="submit" class="btn btn-primary">Apply</button>
-          <button type="button" id="btn-delete-jar" class="btn btn-danger btn-sm">Delete Jar</button>
-        </div>
-      </form>
-      <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
-      <h4 style="margin:0 0 8px 0;font-size:0.9rem;">History</h4>
-      <div id="jar-tx-history"></div>
-    </div>
-  </div>
-
-  <!-- BOTTOM NAVIGATION -->
-  <nav class="bottom-nav">
-    <button class="nav-btn active" type="button" data-target="view-dashboard">Dashboard</button>
-    <button class="nav-btn" type="button" data-target="view-expenses">Expenses</button>
-    <button class="nav-btn" type="button" data-target="view-data">Backup</button>
-  </nav>
-
-  <div id="toast" class="toast hidden"></div>
-
-  <script src="app.js"></script>
+  <script src="./app.js" defer></script>
 </body>
 </html>
